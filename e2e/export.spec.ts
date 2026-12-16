@@ -29,6 +29,7 @@ test('Word: неделя из примера скачивается и совп�
   }), { example, COLS });
   await page.reload();
 
+  await page.getByRole('navigation').getByRole('button', { name: 'Неделя' }).click();
   await page.getByRole('button', { name: 'Word' }).click();
   await expect(page.getByText('Готово: Дневниковая карточка 2026-12-11 - 2026-12-17.docx')).toBeVisible();
   const [download] = await Promise.all([

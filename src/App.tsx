@@ -7,14 +7,25 @@ import { mustInstallFirst } from './lib/install';
 import { InstallCard } from './ui/InstallCard';
 import { Survey } from './screens/Survey';
 import { Today } from './screens/Today';
+import { Week } from './screens/Week';
+import { Weeks } from './screens/Weeks';
+import { weekStart } from './lib/dates';
 
-type Screen = { name: 'today' } | { name: 'survey'; date: string };
+type Tab = 'today' | 'week' | 'weeks';
+/** Опрос открывается поверх вкладки и возвращает на неё. */
+type Screen = { tab: Tab; weekDate?: string; survey?: string };
+
+const TABS: { id: Tab; title: string }[] = [
+  { id: 'today', title: 'Сегодня' },
+  { id: 'week', title: 'Неделя' },
+  { id: 'weeks', title: 'Все недели' },
+];
 
 export function App() {
   const [store, setStore] = useState<DiaryStore>();
   const [settings, setSettings] = useState<Settings | null>();
   const [today, setToday] = useState<string>();
-  const [screen, setScreen] = useState<Screen>({ name: 'today' });
+  const [screen, setScreen] = useState<Screen>({ tab: 'today' });
 
   useEffect(() => {
     // Просим браузер не удалять данные при нехватке места
@@ -51,18 +62,43 @@ export function App() {
   }
   if (!today) return null;
 
-  const open = (date: string) => { if (date <= today) setScreen({ name: 'survey', date }); };
+  const open = (date: string) => { if (date <= today) setScreen(s => ({ ...s, survey: date })); };
+  const weekDate = screen.weekDate ?? today;
+
+  if (screen.survey) {
+    return (
+      <main className="app">
+        <Survey key={screen.survey} store={store} date={screen.survey} today={today}
+          learned={settings.learnedSkills} onExit={() => setScreen(s => ({ ...s, survey: undefined }))} />
+      </main>
+    );
+  }
+
   return (
-    <main className="app">
-      {screen.name === 'survey' ? (
-        <Survey key={screen.date} store={store} date={screen.date} today={today}
-          learned={settings.learnedSkills} onExit={() => setScreen({ name: 'today' })} />
-      ) : (
-        <>
-          <InstallCard />
-          <Today store={store} today={today} onOpen={open} />
-        </>
-      )}
-    </main>
+    <>
+      <main className="app with-tabs">
+        {screen.tab === 'today' && (
+          <>
+            <InstallCard />
+            <Today store={store} today={today} onOpen={open} />
+          </>
+        )}
+        {screen.tab === 'week' && (
+          <Week store={store} today={today} weekDate={weekDate} learned={settings.learnedSkills}
+            onOpen={open} onWeek={d => setScreen({ tab: 'week', weekDate: d })} />
+        )}
+        {screen.tab === 'weeks' && (
+          <Weeks store={store} today={today} onOpenWeek={d => setScreen({ tab: 'week', weekDate: d })} />
+        )}
+      </main>
+      <nav className="tabbar" aria-label="Разделы">
+        {TABS.map(t => (
+          <button key={t.id} className={screen.tab === t.id ? 'active' : ''} aria-current={screen.tab === t.id ? 'page' : undefined}
+            onClick={() => setScreen({ tab: t.id, weekDate: t.id === 'week' ? weekStart(today) : undefined })}>
+            {t.title}
+          </button>
+        ))}
+      </nav>
+    </>
   );
 }

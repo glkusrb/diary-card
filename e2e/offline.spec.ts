@@ -22,6 +22,7 @@ test('после первого открытия всё работает без 
   await page.getByRole('button', { name: 'Сохранить день' }).click();
   await expect(page.getByRole('heading', { name: 'Сегодня, ср, 16 декабря' })).toBeVisible();
 
+  await page.getByRole('navigation').getByRole('button', { name: 'Неделя' }).click();
   await page.getByRole('button', { name: 'Word' }).click();
   await expect(page.getByText('Готово: Дневниковая карточка 2026-12-11 - 2026-12-17.docx')).toBeVisible();
   const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Сохранить' }).click()]);
