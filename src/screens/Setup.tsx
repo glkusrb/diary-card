@@ -9,15 +9,18 @@ export function SkillPicker({ value, onChange }: { value: string[]; onChange: (v
     <div className="stack">
       {SECTIONS.map(sec => {
         const ids = sec.skills.map(s => s.id);
-        const allOn = ids.every(id => value.includes(id));
+        const on = ids.filter(id => value.includes(id)).length;
+        const allOn = on === ids.length;
         return (
           <div className="card" key={sec.id}>
-            <div className="row between">
-              <span className="section-tag" style={{ background: sec.color }}>{sec.title}</span>
-              <button className="btn link small" onClick={() =>
-                onChange(allOn ? value.filter(id => !ids.includes(id)) : [...new Set([...value, ...ids])])}>
-                {allOn ? 'Снять все' : 'Отметить все'}
-              </button>
+            <div className="picker-head">
+              <span className="section-tag" style={{ background: sec.color }}>{sec.short}</span>
+              <label className="all">
+                <input type="checkbox" checked={allOn} aria-label={`Все: ${sec.title}`}
+                  ref={el => { if (el) el.indeterminate = on > 0 && !allOn; }}
+                  onChange={() => onChange(allOn ? value.filter(id => !ids.includes(id)) : [...new Set([...value, ...ids])])} />
+                все
+              </label>
             </div>
             <div>
               {sec.skills.map(sk => (

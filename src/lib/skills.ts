@@ -2,13 +2,13 @@
 // `bold` — жирная часть названия, как в бланке; `rest` — обычный текст после неё.
 
 export type Skill = { id: string; bold: string; rest: string };
-export type SkillSection = { id: string; title: string; color: string; skills: Skill[] };
+export type SkillSection = { id: string; title: string; short: string; color: string; skills: Skill[] };
 
 const s = (id: string, bold: string, rest = ''): Skill => ({ id, bold, rest });
 
 export const SECTIONS: SkillSection[] = [
   {
-    id: 'mindfulness', title: 'Навыки осознанности', color: '#FFF2CC', skills: [
+    id: 'mindfulness', title: 'Навыки осознанности', short: 'Осознанность', color: '#FFF2CC', skills: [
       s('wise_mind', 'Мудрый разум'),
       s('observe', 'Наблюдение:', ' замечать'),
       s('describe', 'Описание:', ' добавить слова, только факты'),
@@ -19,7 +19,7 @@ export const SECTIONS: SkillSection[] = [
     ],
   },
   {
-    id: 'distress', title: 'Навыки стрессоустойчивости', color: '#D9EAD3', skills: [
+    id: 'distress', title: 'Навыки стрессоустойчивости', short: 'Стрессоустойчивость', color: '#D9EAD3', skills: [
       s('stop', 'СТОП', ' – остановись'),
       s('pros_cons', '«За» и «против»'),
       s('tipp', 'Физиологические методы (ТРУД):', ' холодная вода, интенсивная физнагрузка, медленное дыхание, сканирование и расслабление тела'),
@@ -32,7 +32,7 @@ export const SECTIONS: SkillSection[] = [
     ],
   },
   {
-    id: 'emotion', title: 'Навыки эмоциональной регуляции', color: '#D0E0E3', skills: [
+    id: 'emotion', title: 'Навыки эмоциональной регуляции', short: 'Эмоциональная регуляция', color: '#D0E0E3', skills: [
       s('check_facts', 'Проверка фактов'),
       s('opposite_action', 'Противоположное действие'),
       s('problem_solving', 'Решение проблемы'),
@@ -44,7 +44,7 @@ export const SECTIONS: SkillSection[] = [
     ],
   },
   {
-    id: 'interpersonal', title: 'Навыки межличностной эффективности', color: '#EAD1DC', skills: [
+    id: 'interpersonal', title: 'Навыки межличностной эффективности', short: 'Межличностная эффективность', color: '#EAD1DC', skills: [
       s('dear_man', 'ПОПРОСИ', ' – эффективность достижения целей'),
       s('give', 'ДРУГ', ' – эффективность взаимоотношений'),
       s('fast', 'ЧЕСТь', ' – эффективность самоуважения'),
