@@ -10,9 +10,13 @@ import {
 import { Confirm } from '../ui/Modal';
 import { skillParts } from '../ui/skillParts';
 
-type Props = { store: DiaryStore; date: string; today: string; learned: string[]; onExit: () => void };
+type Props = {
+  store: DiaryStore; date: string; today: string; learned: string[]; onExit: () => void;
+  /** «Назад» телефона: предыдущий вопрос; false — выйти из опроса. */
+  registerBack?: (handler: (() => boolean) | null) => void;
+};
 
-export function Survey({ store, date, today, learned, onExit }: Props) {
+export function Survey({ store, date, today, learned, onExit, registerBack }: Props) {
   const [draft, setDraft] = useState<SurveyDraft>();
   const [entry, setEntry] = useState<DayEntry>();
   const [pendingScore, setPendingScore] = useState<number>();
@@ -27,6 +31,19 @@ export function Survey({ store, date, today, learned, onExit }: Props) {
       setDraft(saved ?? (e ? draftFromEntry(e, learned) : newDraft(date)));
     })();
   }, [store, date, learned]);
+
+  // Кнопка «Назад» телефона ведёт себя как «‹ Назад» на экране
+  useEffect(() => {
+    if (!draft || !registerBack) return;
+    registerBack(() => {
+      if (pendingScore !== undefined) { setPendingScore(undefined); return true; }
+      const d = goBack(draft, learned);
+      if (!d) return false;
+      update(d);
+      return true;
+    });
+  });
+  useEffect(() => () => registerBack?.(null), [registerBack]);
 
   if (!draft) return null;
 

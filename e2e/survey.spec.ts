@@ -78,7 +78,13 @@ test('опрос продолжается с того же вопроса пос
   await page.getByRole('button', { name: 'Да', exact: true }).click();
   await expect(page.getByText('Навык 2 из 2')).toBeVisible();
 
-  await page.reload(); // «закрыли приложение»
+  await page.reload(); // обновление страницы — остаёмся на том же вопросе
+  await expect(page.getByText('Навык 2 из 2')).toBeVisible();
+
+  // «Закрыли приложение» и открыли заново с иконки — на главном экране, черновик ждёт
+  await page.goto('./');
+  await page.evaluate(() => history.replaceState(null, ''));
+  await page.reload();
   await expect(page.getByText('Не заполнено: вт, 15 декабря')).toBeVisible();
   await page.getByText('Не заполнено: вт, 15 декабря').locator('..').getByRole('button', { name: 'Продолжить' }).click();
   await expect(page.getByText('Навык 2 из 2')).toBeVisible();

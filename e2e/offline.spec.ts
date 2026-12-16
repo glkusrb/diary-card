@@ -35,5 +35,6 @@ test('после первого открытия всё работает без 
 
   // Записи на месте после перезапуска без сети
   await page.reload();
+  await page.getByRole('navigation').getByRole('button', { name: 'Сегодня' }).click();
   await expect(page.getByText('думал(а) о навыках, хотел(а) применить, но не использовал(а)')).toBeVisible();
 });

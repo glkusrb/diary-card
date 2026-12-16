@@ -151,8 +151,11 @@ describe('резервная копия', () => {
   it('напоминание, если копии не было 30 дней', async () => {
     expect(await store.needsBackupReminder(at(2026, 12, 16))).toBe(false); // записей ещё нет
     await store.saveDay('2026-12-15', 5, [], at(2026, 12, 15));
-    expect(await store.needsBackupReminder(at(2026, 12, 16))).toBe(true);
+    expect(await store.needsBackupReminder(at(2026, 12, 16))).toBe(false); // копии не было, но прошёл 1 день
+    expect(await store.needsBackupReminder(at(2027, 1, 15))).toBe(true);   // 31 день от первой записи
     await store.backup(at(2026, 12, 16));
+    expect(await store.needsBackupReminder(at(2027, 1, 15))).toBe(true);   // копию только подготовили
+    await store.markBackupDone(at(2026, 12, 16));
     expect(await store.needsBackupReminder(at(2027, 1, 10))).toBe(false);
     expect(await store.needsBackupReminder(at(2027, 1, 20))).toBe(true);
   });

@@ -173,8 +173,16 @@ export class DiaryStore {
       fillMarks: await this.db.getAll('fillMarks'),
       drafts: await this.db.getAll('drafts'),
     };
-    await this.db.put('kv', now.toISOString(), 'lastBackupAt');
     return data;
+  }
+
+  /** Копию сохранили или отправили — напоминание откладывается на 30 дней. */
+  async markBackupDone(now = new Date()): Promise<void> {
+    await this.db.put('kv', now.toISOString(), 'lastBackupAt');
+  }
+
+  async lastBackupAt(): Promise<string | undefined> {
+    return this.db.get('kv', 'lastBackupAt');
   }
 
   /** Полностью заменяет данные содержимым копии. Перед вызовом показать describeBackup и спросить. */
@@ -198,9 +206,15 @@ export class DiaryStore {
 
   async needsBackupReminder(now = new Date()): Promise<boolean> {
     if ((await this.db.count('days')) === 0) return false;
-    const last: string | undefined = await this.db.get('kv', 'lastBackupAt');
-    if (!last) return true;
-    return now.getTime() - new Date(last).getTime() > BACKUP_REMINDER_DAYS * 86_400_000;
+    // Если копии ещё не было — 30 дней считаем от первой записи
+    let since: string | undefined = await this.db.get('kv', 'lastBackupAt');
+    if (!since) {
+      const created = (await this.db.getAll('days') as DayEntry[])
+        .map(d => d.createdAt).filter(c => c && !isNaN(Date.parse(c))).sort();
+      since = created[0];
+    }
+    if (!since) return false;
+    return now.getTime() - new Date(since).getTime() > BACKUP_REMINDER_DAYS * 86_400_000;
   }
 }
 

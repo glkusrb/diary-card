@@ -108,7 +108,7 @@ test('все недели: список, переход к прошлой нед
   // ✓ о заполнении стоит в сегодняшнем дне — в текущей неделе
   await expect(row(page, 'diary').locator('.tick')).toHaveCount(0);
 
-  await tab(page, 'Все недели');
+  await tab(page, 'Недели');
   await expect(page.locator('main .card')).toHaveCount(2);
   const current = page.getByRole('button', { name: 'Неделя 11.12 – 17.12' });
   await expect(current).toContainText('Заполнено дней: 0 из 7');

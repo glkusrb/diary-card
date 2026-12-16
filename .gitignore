@@ -9,3 +9,5 @@ diary-backup*.json
 reference/instruction.jpg
 test-results
 playwright-report
+*.json.bak
+Резервная копия*.json

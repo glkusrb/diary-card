@@ -17,9 +17,11 @@ export function DaySummary({ entry }: { entry: DayEntry }) {
   );
 }
 
-type State = { entry?: DayEntry; hasDraft: boolean; missing: { date: string; hasDraft: boolean }[] };
+type State = { entry?: DayEntry; hasDraft: boolean; remind: boolean; missing: { date: string; hasDraft: boolean }[] };
 
-export function Today({ store, today, onOpen }: { store: DiaryStore; today: string; onOpen: (date: string) => void }) {
+export function Today({ store, today, onOpen, onBackup }: {
+  store: DiaryStore; today: string; onOpen: (date: string) => void; onBackup: () => void;
+}) {
   const [s, setS] = useState<State>();
 
   useEffect(() => {
@@ -30,7 +32,8 @@ export function Today({ store, today, onOpen }: { store: DiaryStore; today: stri
       const missing = await Promise.all((await store.missingDays(today))
         .filter(d => d !== today)
         .map(async date => ({ date, hasDraft: !!(await store.getDraft(date)) })));
-      if (alive) setS({ entry, hasDraft, missing });
+      const remind = await store.needsBackupReminder();
+      if (alive) setS({ entry, hasDraft, missing, remind });
     })();
     return () => { alive = false; };
   }, [store, today]);
@@ -67,6 +70,14 @@ export function Today({ store, today, onOpen }: { store: DiaryStore; today: stri
               </div>
             ))}
           </div>
+        </div>
+      )}
+
+      {s.remind && (
+        <div className="card soft">
+          <p>Резервной копии не было больше 30 дней. Записи хранятся только на этом телефоне —
+            копия поможет их не потерять.</p>
+          <button className="btn" onClick={onBackup}>Сделать копию</button>
         </div>
       )}
     </>
