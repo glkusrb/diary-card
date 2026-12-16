@@ -7,3 +7,5 @@ diary-backup*.json
 
 # В инструкции имена ведущих группы — в публичный репозиторий не кладём
 reference/instruction.jpg
+test-results
+playwright-report
