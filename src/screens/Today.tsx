@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import type { DayEntry, DiaryStore } from '../lib/db';
 import { humanDate, shortDate, weekEnd, weekStart } from '../lib/dates';
 import { SCORE_TEXT, skillById } from '../lib/skills';
+import { ExportPanel } from '../ui/ExportPanel';
 
 export function DaySummary({ entry }: { entry: DayEntry }) {
   return (
@@ -69,6 +70,8 @@ export function Today({ store, today, onOpen }: { store: DiaryStore; today: stri
           </div>
         </div>
       )}
+
+      <ExportPanel store={store} weekDate={today} />
     </>
   );
 }
