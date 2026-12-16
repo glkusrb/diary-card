@@ -71,7 +71,7 @@ test('таблица недели: сохранённый день виден, �
 
   // Выгрузка уже с правкой
   await page.getByRole('button', { name: 'Word' }).click();
-  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Сохранить' }).click()]);
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Сохранить на телефон' }).click()]);
   const xml = await (await JSZip.loadAsync(readFileSync(await download.path()))).file('word/document.xml')!.async('string');
   const doc = new DOMParserShim(xml);
   expect(doc.scoreRow()).toEqual(['', '7', '', '', '', '', '']);

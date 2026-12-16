@@ -1,9 +1,8 @@
 // «Настройки»: имя, изученные навыки, час смены дня, резервная копия и восстановление.
 import { useEffect, useRef, useState } from 'react';
 import { describeBackup, type DiaryStore, type Settings as S } from '../lib/db';
-import { canShareFile, saveFile, shareFile } from '../lib/share';
+import { saveToPhone, savedMessage } from '../lib/share';
 import { localDateKey } from '../lib/dates';
-import { isIos } from '../lib/install';
 import { Confirm } from '../ui/Modal';
 import { HOME } from '../lib/nav';
 import { SkillPicker } from './Setup';
@@ -52,19 +51,15 @@ export function Settings({ store, settings, onSaved }: Props) {
     setLast(await store.lastBackupAt());
     setNote(msg);
   };
-  const shareBackup = async () => {
-    if (!file) return;
-    try {
-      if (await shareFile(file)) await done('Копия отправлена. Сохраните её там, где она не потеряется: в «Избранное» Telegram, в облако или себе на почту.');
-      else { saveFile(file); await done('Копия сохранена в «Загрузки».'); }
-    } catch (e) {
-      setNote(`Не удалось поделиться: ${(e as Error).message}`);
-    }
-  };
   const saveBackup = async () => {
     if (!file) return;
-    saveFile(file);
-    await done(`Копия сохранена в «Загрузки»${isIos() ? ' (на iPhone — в приложении «Файлы»)' : ''}.`);
+    try {
+      const r = await saveToPhone(file);
+      if (r === 'cancelled') return;
+      await done(`${savedMessage(r)} Храните копию там, где она не потеряется: в облаке или на компьютере.`);
+    } catch (e) {
+      setNote(`Не удалось сохранить: ${(e as Error).message}`);
+    }
   };
 
   const pickFile = async (f?: File) => {
@@ -127,10 +122,7 @@ export function Settings({ store, settings, onSaved }: Props) {
         ) : (
           <>
             <p className="small">Готово: {file.name}</p>
-            <div className="row">
-              {canShareFile(file) && <button className="btn primary" style={{ flex: 1 }} onClick={shareBackup}>Поделиться</button>}
-              <button className={`btn ${canShareFile(file) ? '' : 'primary'}`} style={{ flex: 1 }} onClick={saveBackup}>Сохранить</button>
-            </div>
+            <button className="btn primary" onClick={saveBackup}>Сохранить на телефон</button>
           </>
         )}
         <button className="btn" onClick={() => input.current?.click()}>Восстановить из копии</button>

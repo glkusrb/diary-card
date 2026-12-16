@@ -69,7 +69,7 @@ test('резервная копия: сохранить, восстановит�
   await expect(page.getByText('Копию ещё не делали.')).toBeVisible();
   await page.getByRole('button', { name: 'Сделать копию' }).click();
   await expect(page.getByText('Готово: Резервная копия карточки 2026-12-16.json')).toBeVisible();
-  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Сохранить', exact: true }).click()]);
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Сохранить на телефон' }).click()]);
   await expect(page.getByText('Последняя копия: 16 декабря 2026', { exact: false })).toBeVisible();
   const backupPath = await download.path();
   const backup = JSON.parse(readFileSync(backupPath, 'utf8'));

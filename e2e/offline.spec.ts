@@ -25,12 +25,12 @@ test('после первого открытия всё работает без 
   await page.getByRole('navigation').getByRole('button', { name: 'Неделя' }).click();
   await page.getByRole('button', { name: 'Word' }).click();
   await expect(page.getByText('Готово: Дневниковая карточка 2026-12-11 - 2026-12-17.docx')).toBeVisible();
-  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Сохранить' }).click()]);
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Сохранить на телефон' }).click()]);
   expect(download.suggestedFilename()).toMatch(/\.docx$/);
 
   await page.getByRole('button', { name: 'Другой формат или заново' }).click();
   await page.getByRole('button', { name: 'PDF' }).click();
-  const [pdf] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Сохранить' }).click()]);
+  const [pdf] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Сохранить на телефон' }).click()]);
   expect(pdf.suggestedFilename()).toMatch(/\.pdf$/);
 
   // Записи на месте после перезапуска без сети

@@ -1,11 +1,12 @@
-// «Word» / «PDF» → файл готовится → «Поделиться» / «Сохранить».
-// navigator.share() вызывается прямо из нажатия, поэтому файл готовится заранее.
+// «Word» / «PDF» → файл готовится → «Сохранить на телефон».
+// На iPhone сохранение идёт через системное окно, его можно открыть только прямо из нажатия,
+// поэтому файл готовится заранее.
 import { useState } from 'react';
 import type { DiaryStore } from '../lib/db';
 import { exportBaseName } from '../lib/dates';
 import { buildDocx, DOCX_MIME } from '../lib/exportDocx';
 import { buildPdfBlob } from '../lib/exportPdf';
-import { canShareFile, saveFile, shareFile } from '../lib/share';
+import { saveToPhone, savedMessage } from '../lib/share';
 
 type Kind = 'docx' | 'pdf';
 
@@ -28,25 +29,15 @@ export function ExportPanel({ store, weekDate }: { store: DiaryStore; weekDate: 
     }
   };
 
-  const share = async () => {
+  const save = async () => {
     if (!file) return;
     try {
-      if (!(await shareFile(file))) {
-        saveFile(file);
-        setNote('Этот телефон не может отправить такой файл напрямую. Файл сохранён в «Загрузки» — отправьте его оттуда.');
-      }
+      setNote(savedMessage(await saveToPhone(file)));
     } catch (e) {
-      setNote(`Не удалось поделиться: ${(e as Error).message}`);
+      setNote(`Не удалось сохранить: ${(e as Error).message}`);
     }
   };
 
-  const save = () => {
-    if (!file) return;
-    saveFile(file);
-    setNote('Файл сохранён в «Загрузки» (на iPhone — в приложении «Файлы»).');
-  };
-
-  const shareable = file ? canShareFile(file) : false;
   return (
     <div className="card">
       <h2>Выгрузить неделю</h2>
@@ -62,10 +53,7 @@ export function ExportPanel({ store, weekDate }: { store: DiaryStore; weekDate: 
       ) : (
         <>
           <p className="small">Готово: {file.name}</p>
-          <div className="row">
-            {shareable && <button className="btn primary" style={{ flex: 1 }} onClick={share}>Поделиться</button>}
-            <button className={`btn ${shareable ? '' : 'primary'}`} style={{ flex: 1 }} onClick={save}>Сохранить</button>
-          </div>
+          <button className="btn primary" onClick={save}>Сохранить на телефон</button>
           <button className="btn link" onClick={() => { setFile(undefined); setNote(''); }}>Другой формат или заново</button>
         </>
       )}

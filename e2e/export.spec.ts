@@ -36,7 +36,7 @@ test('Word: неделя из примера скачивается и совп�
   await expect(page.getByText('Готово: Дневниковая карточка 2026-12-11 - 2026-12-17.docx')).toBeVisible();
   const [download] = await Promise.all([
     page.waitForEvent('download'),
-    page.getByRole('button', { name: 'Сохранить' }).click(),
+    page.getByRole('button', { name: 'Сохранить на телефон' }).click(),
   ]);
   expect(download.suggestedFilename()).toBe('Дневниковая карточка 2026-12-11 - 2026-12-17.docx');
   await expect(page.getByText('Файл сохранён в «Загрузки»', { exact: false })).toBeVisible();
@@ -79,7 +79,7 @@ test('PDF: неделя из примера скачивается, 2 стран
   await page.getByRole('navigation').getByRole('button', { name: 'Неделя' }).click();
   await page.getByRole('button', { name: 'PDF' }).click();
   await expect(page.getByText('Готово: Дневниковая карточка 2026-12-11 - 2026-12-17.pdf')).toBeVisible();
-  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Сохранить' }).click()]);
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Сохранить на телефон' }).click()]);
   expect(download.suggestedFilename()).toBe('Дневниковая карточка 2026-12-11 - 2026-12-17.pdf');
   const mine = await pdfTexts(new Uint8Array(readFileSync(await download.path())));
   const ref = await pdfTexts(new Uint8Array(ref_('example-filled.pdf')));
