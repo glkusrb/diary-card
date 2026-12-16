@@ -28,6 +28,11 @@ test('после первого открытия всё работает без 
   const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Сохранить' }).click()]);
   expect(download.suggestedFilename()).toMatch(/\.docx$/);
 
+  await page.getByRole('button', { name: 'Другой формат или заново' }).click();
+  await page.getByRole('button', { name: 'PDF' }).click();
+  const [pdf] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Сохранить' }).click()]);
+  expect(pdf.suggestedFilename()).toMatch(/\.pdf$/);
+
   // Записи на месте после перезапуска без сети
   await page.reload();
   await expect(page.getByText('думал(а) о навыках, хотел(а) применить, но не использовал(а)')).toBeVisible();
