@@ -130,3 +130,36 @@ class DOMParserShim {
     return cells.map(c => (c.match(/<w:t[^>]*>([^<]*)<\/w:t>/g) ?? []).map(t => t.replace(/<[^>]+>/g, '')).join(''));
   }
 }
+
+test('галочки навыков ставятся прямо в таблице недели', async ({ page }) => {
+  await setup(page);
+  await tab(page, 'Неделя');
+  const cell = (day: keyof typeof COL, date: string) =>
+    page.getByRole('button', { name: `Наблюдение: ${day} ${date}` });
+
+  // Пустой день: спрашиваем оценку 4–7, потом галочка стоит
+  await cell('Пн', '14.12').click();
+  await expect(page.getByRole('heading', { name: 'Какая оценка за пн, 14 декабря?' })).toBeVisible();
+  await page.getByRole('button', { name: 'Оценка 6' }).click();
+  await expect(row(page, 'score').nth(COL.Пн)).toHaveText('6');
+  await expect(row(page, 'observe').nth(COL.Пн).locator('.tick')).toHaveCount(1);
+
+  // День с оценкой 4–7: ставится и снимается сразу, без вопросов
+  await page.getByRole('button', { name: 'СТОП Пн 14.12' }).click();
+  await expect(row(page, 'stop').nth(COL.Пн).locator('.tick')).toHaveCount(1);
+  await cell('Пн', '14.12').click();
+  await expect(row(page, 'observe').nth(COL.Пн).locator('.tick')).toHaveCount(0);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+
+  // Отмена ничего не сохраняет; будущий день недоступен
+  await cell('Вт', '15.12').click();
+  await page.getByRole('button', { name: 'Отмена' }).click();
+  await expect(row(page, 'score').nth(COL.Вт)).toHaveText('');
+  await expect(cell('Чт', '17.12')).toBeDisabled();
+
+  // После перезапуска всё на месте
+  await page.evaluate(() => history.replaceState(null, ''));
+  await page.reload();
+  await tab(page, 'Неделя');
+  await expect(row(page, 'stop').nth(COL.Пн).locator('.tick')).toHaveCount(1);
+});

@@ -273,3 +273,8 @@ p { margin: 0; }
 .tabbar svg { width: 22px; height: 22px; }
 .field textarea:focus, .field input:focus { outline: 2px solid var(--accent); outline-offset: 0; border-color: transparent; }
 .sec-row { display: flex; flex-direction: column; gap: 6px; }
+
+/* Выбор оценки при отметке навыка в таблице недели */
+.score-pick { display: flex; gap: 10px; align-items: center; text-align: left; justify-content: flex-start; min-height: 52px; }
+.score-pick b { font-size: 20px; min-width: 18px; color: var(--accent); }
+.week .skill-cell .tick { color: var(--accent); }

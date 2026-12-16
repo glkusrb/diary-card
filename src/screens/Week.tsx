@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { DiaryStore, WeekData } from '../lib/db';
 import { COLUMN_TITLES, WEEK_START_COLUMN, addDays, humanDate, shortDate, weekEnd, weekStart } from '../lib/dates';
-import { SECTIONS } from '../lib/skills';
+import { SCORE_TEXT, SECTIONS, scoreAllowsSkills } from '../lib/skills';
 import { ExportPanel } from '../ui/ExportPanel';
 
 type Props = {
@@ -18,6 +18,8 @@ export function Week({ store, today, weekDate, learned, onOpen, onWeek }: Props)
   const [mode, setMode] = useState<'learned' | 'all'>(() =>
     localStorage.getItem(MODE_KEY) === 'all' ? 'all' : 'learned');
 
+  // Навык отмечают в день без оценки 4–7: сначала спрашиваем оценку
+  const [ask, setAsk] = useState<{ date: string; skill: string; title: string }>();
   const load = useCallback(() => store.getWeek(weekDate).then(setW), [store, weekDate]);
   useEffect(() => { load(); }, [load]);
 
@@ -29,6 +31,23 @@ export function Week({ store, today, weekDate, learned, onOpen, onWeek }: Props)
 
   const toggleFill = async (i: number) => {
     await store.setFillMark(w.columns[i], !w.marks[i]);
+    await load();
+  };
+
+  // Галочка навыка прямо в таблице. Навыки бывают только при оценке 4–7.
+  const toggleSkill = async (i: number, skill: string, title: string) => {
+    const d = w.columns[i];
+    const e = w.entries[i];
+    if (!e || !scoreAllowsSkills(e.score)) { setAsk({ date: d, skill, title }); return; }
+    const skills = e.skills.includes(skill) ? e.skills.filter(s => s !== skill) : [...e.skills, skill];
+    await store.saveDay(d, e.score, skills);
+    await load();
+  };
+  const answerScore = async (score: number) => {
+    if (!ask) return;
+    const e = await store.getDay(ask.date);
+    await store.saveDay(ask.date, score, [...(e?.skills ?? []), ask.skill]);
+    setAsk(undefined);
     await load();
   };
 
@@ -69,7 +88,7 @@ export function Week({ store, today, weekDate, learned, onOpen, onWeek }: Props)
         <table className="week">
           <thead>
             <tr>
-              <th className="name"><span className="muted small">Нажмите на день, чтобы изменить</span></th>
+              <th className="name"><span className="muted small">Галочки ставятся нажатием, день — по дате</span></th>
               {w.columns.map((d, i) => (
                 <th key={d} className={`day ${i === WEEK_START_COLUMN ? 'start-day' : ''} ${d === today ? 'is-today' : ''}`}>
                   <button disabled={future(d)} onClick={() => onOpen(d)} aria-label={`Открыть ${COLUMN_TITLES[i]} ${shortDate(d)}`}>
@@ -109,8 +128,19 @@ export function Week({ store, today, weekDate, learned, onOpen, onWeek }: Props)
                 ...rows.map(sk => (
                   <tr key={sk.id} data-row={sk.id}>
                     <th className="name" scope="row"><b>{sk.bold}</b>{sk.rest}</th>
-                    {w.entries.map((e, i) => dayCell(i, e?.skills.includes(sk.id) ? <Tick /> : '', '',
-                      `${sk.bold} ${COLUMN_TITLES[i]}`))}
+                    {w.entries.map((e, i) => {
+                      const d = w.columns[i];
+                      const on = !!e?.skills.includes(sk.id);
+                      return (
+                        <td key={i} className={`day skill-cell ${i === WEEK_START_COLUMN ? 'start-day' : ''} ${future(d) ? 'future' : ''}`}>
+                          <button disabled={future(d)} aria-pressed={on}
+                            aria-label={`${sk.bold} ${COLUMN_TITLES[i]} ${shortDate(d)}`}
+                            onClick={() => toggleSkill(i, sk.id, `${sk.bold}${sk.rest}`)}>
+                            {on ? <Tick /> : ''}
+                          </button>
+                        </td>
+                      );
+                    })}
                   </tr>
                 )),
               ];
@@ -139,7 +169,26 @@ export function Week({ store, today, weekDate, learned, onOpen, onWeek }: Props)
       })()}
 
       <p className="muted small">«Дневник заполнен сегодня» ставится сам в день, когда вы заполняли карточку.
-        Нажатие на клетку в этой строке ставит или снимает ✓ вручную.</p>
+        Нажатие на клетку в этой строке ставит или снимает ✓ вручную.
+        Галочку навыка тоже можно поставить или снять прямо в таблице.</p>
+
+      {ask && (
+        <div className="modal-back" role="dialog" aria-modal="true" aria-label="Оценка за день" onClick={() => setAsk(undefined)}>
+          <div className="card modal" onClick={e => e.stopPropagation()}>
+            <h2>Какая оценка за {humanDate(ask.date)}?</h2>
+            <p className="small">Навыки отмечаются при оценке от 4 до 7. Выберите оценку — и навык
+              «{ask.title}» будет отмечен.</p>
+            <div className="stack">
+              {[4, 5, 6, 7].map(n => (
+                <button key={n} className="btn score-pick" onClick={() => answerScore(n)} aria-label={`Оценка ${n}`}>
+                  <b>{n}</b> <span className="small">{SCORE_TEXT[n]}</span>
+                </button>
+              ))}
+              <button className="btn link" onClick={() => setAsk(undefined)}>Отмена</button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* после любой правки готовый файл сбрасывается, чтобы не выгрузить старые данные */}
       <ExportPanel key={`${start}-${JSON.stringify(w)}`} store={store} weekDate={start} />
