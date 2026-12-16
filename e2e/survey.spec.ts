@@ -46,7 +46,7 @@ test('первый запуск, опрос, итог, сохранение и �
   await expect(page.getByText('старался(ась), смог(ла) применить навыки, они помогли')).toBeVisible();
   await page.getByRole('button', { name: 'Сохранить день' }).click();
 
-  await expect(page.getByRole('heading', { name: /Сегодня/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Сегодня, ср, 16 декабря' })).toBeVisible();
   await expect(page.getByText('Наблюдение: замечать')).toBeVisible();
 
   // Правка: 5 → 2 снимает навыки только после подтверждения
@@ -60,6 +60,7 @@ test('первый запуск, опрос, итог, сохранение и �
   await page.getByRole('button', { name: 'Да, оценка 2' }).click();
   await expect(page.getByText('При оценке 0–3 клетки навыков остаются пустыми.')).toBeVisible();
   await page.getByRole('button', { name: 'Сохранить день' }).click();
+  await expect(page.getByRole('heading', { name: 'Сегодня, ср, 16 декабря' })).toBeVisible(); // запись закончена
   await expect(page.getByText('Наблюдение: замечать')).toHaveCount(0);
   await expect(page.getByText('думал(а) о навыках, хотел(а) применить, но не использовал(а)')).toBeVisible();
 
@@ -96,6 +97,7 @@ test('оценка 4–7 без навыков: мягкое предупреж�
   await page.getByRole('button', { name: 'Нет', exact: true }).click();
   await expect(page.getByText('обычно отмечают хотя бы один навык')).toBeVisible();
   await page.getByRole('button', { name: 'Сохранить день' }).click();
+  await expect(page.getByRole('heading', { name: 'Сегодня, ср, 16 декабря' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Изменить' })).toBeVisible();
 });
 
