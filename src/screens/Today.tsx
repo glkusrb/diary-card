@@ -13,11 +13,12 @@ export function DaySummary({ entry }: { entry: DayEntry }) {
           {entry.skills.map(id => { const sk = skillById(id)!; return <li key={id}><b>{sk.bold}</b>{sk.rest}</li>; })}
         </ul>
       )}
+      {entry.note && <p className="note-text muted">«{entry.note}»</p>}
     </div>
   );
 }
 
-type State = { entry?: DayEntry; hasDraft: boolean; remind: boolean; missing: { date: string; hasDraft: boolean }[] };
+type State = { entry?: DayEntry; hasDraft: boolean; remind: boolean; missing: string[]; drafts: { date: string; edit: boolean }[] };
 
 export function Today({ store, today, onOpen, onBackup }: {
   store: DiaryStore; today: string; onOpen: (date: string) => void; onBackup: () => void;
@@ -29,11 +30,14 @@ export function Today({ store, today, onOpen, onBackup }: {
     (async () => {
       const entry = await store.getDay(today);
       const hasDraft = !!(await store.getDraft(today));
-      const missing = await Promise.all((await store.missingDays(today))
-        .filter(d => d !== today)
-        .map(async date => ({ date, hasDraft: !!(await store.getDraft(date)) })));
+      // Начатые дни (кроме сегодняшнего — он на главной кнопке) показываем отдельно
+      const drafts = await Promise.all((await store.listDrafts())
+        .filter(d => d.date !== today && d.date <= today)
+        .map(async d => ({ date: d.date, edit: !!(await store.getDay(d.date)) })));
+      const started = new Set(drafts.map(d => d.date));
+      const missing = (await store.missingDays(today)).filter(d => d !== today && !started.has(d));
       const remind = await store.needsBackupReminder();
-      if (alive) setS({ entry, hasDraft, missing, remind });
+      if (alive) setS({ entry, hasDraft, missing, drafts, remind });
     })();
     return () => { alive = false; };
   }, [store, today]);
@@ -49,7 +53,8 @@ export function Today({ store, today, onOpen, onBackup }: {
       {s.entry ? (
         <div className="card">
           <DaySummary entry={s.entry} />
-          <button className="btn" onClick={() => onOpen(today)}>Изменить</button>
+          {s.hasDraft && <p className="badge">Есть несохранённая правка</p>}
+          <button className="btn" onClick={() => onOpen(today)}>{s.hasDraft ? 'Продолжить правку' : 'Изменить'}</button>
         </div>
       ) : (
         <button className="btn primary big" onClick={() => onOpen(today)}>
@@ -57,16 +62,28 @@ export function Today({ store, today, onOpen, onBackup }: {
         </button>
       )}
 
+      {s.drafts.length > 0 && (
+        <div className="card">
+          <h2>Начато, но не сохранено</h2>
+          <div className="list">
+            {s.drafts.map(d => (
+              <div className="list-item" key={d.date}>
+                <span>{d.edit ? 'Правка' : 'Заполнение'}: {humanDate(d.date)}</span>
+                <button className="btn link" onClick={() => onOpen(d.date)}>Продолжить</button>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
       {s.missing.length > 0 && (
         <div className="card">
           <h2>Можно заполнить позже</h2>
           <div className="list">
-            {s.missing.map(m => (
-              <div className="list-item" key={m.date}>
-                <span>Не заполнено: {humanDate(m.date)}</span>
-                <button className="btn link" onClick={() => onOpen(m.date)}>
-                  {m.hasDraft ? 'Продолжить' : 'Заполнить'}
-                </button>
+            {s.missing.map(date => (
+              <div className="list-item" key={date}>
+                <span>Не заполнено: {humanDate(date)}</span>
+                <button className="btn link" onClick={() => onOpen(date)}>Заполнить</button>
               </div>
             ))}
           </div>

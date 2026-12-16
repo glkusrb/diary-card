@@ -52,8 +52,8 @@ html { background: var(--bg-solid); }
 body { margin: 0; background: var(--bg); background-attachment: fixed; min-height: 100dvh; color: var(--text); }
 body { overflow-x: hidden; }
 
-button, input { font: inherit; color: inherit; }
-input[type='text'] { font-size: 16px; } /* iPhone не увеличивает страницу при вводе */
+button, input, textarea { font: inherit; color: inherit; }
+input[type='text'], textarea { font-size: 16px; } /* iPhone не увеличивает страницу при вводе */
 
 .app {
   min-height: 100dvh;
@@ -241,3 +241,35 @@ p { margin: 0; }
   font-size: 13px; color: var(--muted); cursor: pointer;
 }
 .picker-head .all input { width: 22px; height: 22px; margin: 0; accent-color: var(--accent); }
+
+.field textarea {
+  min-height: 88px; padding: 10px 12px; border-radius: 12px; resize: vertical; line-height: 1.4;
+  border: 1px solid var(--line); background: var(--surface-solid);
+}
+.note-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+.badge { font-size: 13px; color: var(--accent); font-weight: 600; }
+.note-row {
+  flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; text-align: left;
+  background: none; border-left: none; border-right: none; border-bottom: none; padding: 10px 0; cursor: pointer;
+}
+
+/* Статистика */
+.stat-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.stat-pair div { display: flex; flex-direction: column; gap: 2px; }
+.stat-pair b { font-size: 30px; font-weight: 600; color: var(--accent); line-height: 1.1; }
+.stat-pair span { font-size: 14px; color: var(--muted); }
+.bars { display: flex; flex-direction: column; gap: 8px; }
+.bar-row { display: grid; grid-template-columns: 22px 1fr 32px; align-items: center; gap: 10px; }
+.bar-row.wide { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 32px; }
+.bar-label { font-size: 14px; }
+.bar-label.num { font-weight: 600; color: var(--accent); text-align: center; }
+.bar { height: 12px; border-radius: 6px; background: var(--surface-2); overflow: hidden; }
+.bar > span { display: block; height: 100%; border-radius: 6px; background: linear-gradient(90deg, #2fd0c4, var(--accent-strong)); }
+.bar-count { font-size: 14px; color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; }
+
+/* Нижнее меню: значок + подпись */
+.tabbar { grid-template-columns: repeat(5, 1fr); }
+.tabbar button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 11.5px; font-weight: 600; }
+.tabbar svg { width: 22px; height: 22px; }
+.field textarea:focus, .field input:focus { outline: 2px solid var(--accent); outline-offset: 0; border-color: transparent; }
+.sec-row { display: flex; flex-direction: column; gap: 6px; }

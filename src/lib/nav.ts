@@ -5,7 +5,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { isIos } from './install';
 
-export type Tab = 'today' | 'week' | 'weeks' | 'settings';
+export type Tab = 'today' | 'week' | 'weeks' | 'stats' | 'settings';
 /** depth — сколько шагов назад до главного экрана. */
 export type Screen = { tab: Tab; weekDate?: string; survey?: string; depth: number };
 

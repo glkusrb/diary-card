@@ -2,7 +2,8 @@
 import JSZip from 'jszip';
 import templateUrl from '../../reference/template.docx?url';
 import { fillDocx } from '../../reference/fill-docx.js';
-import type { ExportWeek } from './db';
+import type { ExportWeek, WeekNote } from './db';
+import { appendNotes } from './docxNotes';
 
 export const DOCX_MIME = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 const XML_DECL = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
@@ -20,8 +21,9 @@ const loadTemplate = () => (template ??= fetch(templateUrl).then(r => {
   return r.arrayBuffer();
 }));
 
-export async function buildDocx(week: ExportWeek): Promise<Blob> {
+export async function buildDocx(week: ExportWeek, notes: WeekNote[] = []): Promise<Blob> {
   const bytes = await loadTemplate();
   const blob: Blob = await fillDocx(bytes, week, { JSZip, DOMParser, XMLSerializer: SerializerWithDecl });
-  return new Blob([blob], { type: DOCX_MIME });
+  if (!notes.length) return new Blob([blob], { type: DOCX_MIME });
+  return new Blob([(await appendNotes(await blob.arrayBuffer(), notes)) as BlobPart], { type: DOCX_MIME });
 }

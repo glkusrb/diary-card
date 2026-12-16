@@ -85,8 +85,8 @@ test('опрос продолжается с того же вопроса пос
   await page.goto('./');
   await page.evaluate(() => history.replaceState(null, ''));
   await page.reload();
-  await expect(page.getByText('Не заполнено: вт, 15 декабря')).toBeVisible();
-  await page.getByText('Не заполнено: вт, 15 декабря').locator('..').getByRole('button', { name: 'Продолжить' }).click();
+  await expect(page.getByText('Заполнение: вт, 15 декабря')).toBeVisible();
+  await page.getByText('Заполнение: вт, 15 декабря').locator('..').getByRole('button', { name: 'Продолжить' }).click();
   await expect(page.getByText('Навык 2 из 2')).toBeVisible();
   await expect(page.getByRole('heading', { name: /СТОП/ })).toBeVisible();
 

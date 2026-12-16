@@ -42,7 +42,7 @@ export function newDraft(date: string): SurveyDraft {
 
 /** Правка сохранённого дня начинается с итога. */
 export function draftFromEntry(e: DayEntry, learned: string[]): SurveyDraft {
-  const d: SurveyDraft = { date: e.date, score: e.score, answers: {}, step: 0 };
+  const d: SurveyDraft = { date: e.date, score: e.score, answers: {}, step: 0, ...(e.note ? { note: e.note } : {}) };
   for (const id of e.skills) d.answers[id] = true;
   return { ...d, step: summaryIndex(d, learned) };
 }

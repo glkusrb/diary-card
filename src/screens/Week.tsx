@@ -1,7 +1,7 @@
 // «Неделя»: таблица как в бланке. Столбцы Пн…Вс, Пт (день начала) выделен жёлтым.
 import { useCallback, useEffect, useState } from 'react';
 import type { DiaryStore, WeekData } from '../lib/db';
-import { COLUMN_TITLES, WEEK_START_COLUMN, addDays, shortDate, weekEnd, weekStart } from '../lib/dates';
+import { COLUMN_TITLES, WEEK_START_COLUMN, addDays, humanDate, shortDate, weekEnd, weekStart } from '../lib/dates';
 import { SECTIONS } from '../lib/skills';
 import { ExportPanel } from '../ui/ExportPanel';
 
@@ -118,6 +118,25 @@ export function Week({ store, today, weekDate, learned, onOpen, onWeek }: Props)
           </tbody>
         </table>
       </div>
+
+      {(() => {
+        const notes = w.entries.map((e, i) => ({ e, i })).filter(x => x.e?.note)
+          .sort((a, b) => a.e!.date.localeCompare(b.e!.date));
+        if (!notes.length) return null;
+        return (
+          <div className="card">
+            <h2>Заметки недели</h2>
+            <div className="list">
+              {notes.map(({ e }) => (
+                <button key={e!.date} className="list-item note-row" onClick={() => onOpen(e!.date)}>
+                  <span className="muted small">{humanDate(e!.date)}</span>
+                  <span className="note-text">{e!.note}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        );
+      })()}
 
       <p className="muted small">«Дневник заполнен сегодня» ставится сам в день, когда вы заполняли карточку.
         Нажатие на клетку в этой строке ставит или снимает ✓ вручную.</p>

@@ -4,7 +4,8 @@
 import { PDFDocument, rgb, type PDFFont, type PDFPage } from 'pdf-lib';
 import fontkit from '@pdf-lib/fontkit';
 import layout from './pdfLayout.json';
-import type { ExportWeek } from './db';
+import type { ExportWeek, WeekNote } from './db';
+import { humanDate } from './dates';
 
 export type FontBytes = { regular: ArrayBuffer | Uint8Array; bold: ArrayBuffer | Uint8Array; italic: ArrayBuffer | Uint8Array };
 type FontName = 'regular' | 'bold' | 'italic';
@@ -23,7 +24,9 @@ function drawTick(page: PDFPage, cx: number, y: number) {
   page.drawLine({ start: b, end: c, thickness: 0.8, color: BLACK, lineCap: 1 });
 }
 
-export async function buildPdf(week: ExportWeek, fontBytes: FontBytes, title = 'Дневниковая карточка'): Promise<Uint8Array> {
+export async function buildPdf(
+  week: ExportWeek, fontBytes: FontBytes, title = 'Дневниковая карточка', notes: WeekNote[] = [],
+): Promise<Uint8Array> {
   const pdf = await PDFDocument.create();
   pdf.registerFontkit(fontkit);
   pdf.setTitle(title);
@@ -84,5 +87,50 @@ export async function buildPdf(week: ExportWeek, fontBytes: FontBytes, title = '
     for (const id of d.skills) tick(id);
   });
 
+  if (notes.length) drawNotes(pdf, fonts, notes, W, H);
   return pdf.save();
+}
+
+/** Разбивает текст на строки по ширине (переносы по словам, длинные слова режутся). */
+export function wrapText(text: string, font: PDFFont, size: number, maxW: number): string[] {
+  const out: string[] = [];
+  for (const para of text.split(/\r?\n/)) {
+    let line = '';
+    for (const word of para.split(/\s+/).filter(Boolean)) {
+      const tryLine = line ? `${line} ${word}` : word;
+      if (font.widthOfTextAtSize(tryLine, size) <= maxW) { line = tryLine; continue; }
+      if (line) out.push(line);
+      let w = word;
+      while (font.widthOfTextAtSize(w, size) > maxW) {
+        let n = w.length - 1;
+        while (n > 1 && font.widthOfTextAtSize(w.slice(0, n), size) > maxW) n--;
+        out.push(w.slice(0, n));
+        w = w.slice(n);
+      }
+      line = w;
+    }
+    out.push(line);
+  }
+  return out;
+}
+
+/** Страница «Заметки» после бланка: дата жирным, ниже текст. Поля как у бланка. */
+function drawNotes(pdf: PDFDocument, fonts: Record<FontName, PDFFont>, notes: WeekNote[], W: number, H: number) {
+  const mm = 72 / 25.4;
+  const left = 30 * mm, right = W - 15 * mm, top = H - 20 * mm, bottom = 20 * mm;
+  const size = 12, lead = 15;
+  let page = pdf.addPage([W, H]);
+  let y = top;
+  const line = (text: string, font: PDFFont, sz = size, gap = lead) => {
+    if (y - gap < bottom) { page = pdf.addPage([W, H]); y = top; }
+    y -= gap;
+    if (text) page.drawText(text, { x: left, y, size: sz, font, color: BLACK });
+  };
+  line('Заметки', fonts.bold, 14, 14);
+  y -= 6;
+  for (const n of notes) {
+    y -= 8;
+    line(humanDate(n.date), fonts.bold);
+    for (const l of wrapText(n.note, fonts.regular, size, right - left)) line(l, fonts.regular);
+  }
 }

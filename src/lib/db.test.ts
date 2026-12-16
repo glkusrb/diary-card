@@ -160,3 +160,42 @@ describe('резервная копия', () => {
     expect(await store.needsBackupReminder(at(2027, 1, 20))).toBe(true);
   });
 });
+
+describe('заметка к дню и черновики', () => {
+  it('сохраняется, при правке без заметки остаётся, пустая — удаляет', async () => {
+    await store.saveDay('2026-12-15', 5, ['observe'], at(2026, 12, 15), '  помогло  ');
+    expect((await store.getDay('2026-12-15'))?.note).toBe('помогло');
+    await store.saveDay('2026-12-15', 6, ['observe'], at(2026, 12, 15));
+    expect((await store.getDay('2026-12-15'))?.note).toBe('помогло');
+    await store.saveDay('2026-12-15', 6, ['observe'], at(2026, 12, 15), '   ');
+    expect((await store.getDay('2026-12-15'))?.note).toBeUndefined();
+  });
+
+  it('заметки недели — в порядке Пт → Чт', async () => {
+    await store.saveDay('2026-12-15', 5, [], at(2026, 12, 16), 'вт');
+    await store.saveDay('2026-12-11', 5, [], at(2026, 12, 16), 'пт');
+    await store.saveDay('2026-12-14', 5, [], at(2026, 12, 16));
+    expect(await store.weekNotes('2026-12-16')).toEqual([
+      { date: '2026-12-11', note: 'пт' }, { date: '2026-12-15', note: 'вт' },
+    ]);
+  });
+
+  it('черновики с заметкой хранятся и видны списком, сохранение дня убирает черновик', async () => {
+    await store.saveDraft({ date: '2026-12-14', score: 5, answers: {}, step: 1, note: 'начала' });
+    await store.saveDraft({ date: '2026-12-15', answers: {}, step: 0 });
+    expect((await store.listDrafts()).map(d => d.date)).toEqual(['2026-12-15', '2026-12-14']);
+    expect((await store.getDraft('2026-12-14'))?.note).toBe('начала');
+    await store.saveDay('2026-12-14', 5, [], at(2026, 12, 16), 'начала');
+    expect((await store.listDrafts()).map(d => d.date)).toEqual(['2026-12-15']);
+  });
+
+  it('заметки попадают в резервную копию и возвращаются; мусор в поле заметки отбрасывается', async () => {
+    await store.saveDay('2026-12-15', 5, [], at(2026, 12, 16), 'текст');
+    const b = JSON.parse(JSON.stringify(await store.backup()));
+    b.days.push({ date: '2026-12-14', score: 2, skills: [], note: { bad: 1 }, createdAt: '', updatedAt: '' });
+    await store.restore(b);
+    expect((await store.getDay('2026-12-15'))?.note).toBe('текст');
+    expect((await store.getDay('2026-12-14'))?.note).toBeUndefined();
+  });
+});
+

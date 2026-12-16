@@ -40,4 +40,21 @@ describe('PDF по эталону', () => {
     expect((await texts(bytes)).pages).toBe(2);
     expect(bytes.length).toBeLessThan(150_000);
   });
+
+  it('заметки — отдельной страницей после бланка, длинные переносятся на следующую', async () => {
+    const notes = [
+      { date: '2026-12-11', note: 'Помогло «Наблюдение» & дыхание.\nВторая строка' },
+      { date: '2026-12-15', note: 'Очень длинная заметка. '.repeat(40) },
+    ];
+    const one = await texts(await buildPdf(week, fonts(), 't', notes.slice(0, 1)));
+    expect(one.pages).toBe(3);
+    const p3 = one.out[2].map(t => t.str);
+    expect(p3).toEqual(['Заметки', 'пт, 11 декабря', 'Помогло «Наблюдение» & дыхание.', 'Вторая строка']);
+    // текст не выходит за правое поле (15 мм)
+    const long = await texts(await buildPdf(week, fonts(), 't', [notes[1], ...Array(6).fill(notes[1])]));
+    expect(long.pages).toBeGreaterThan(3);
+    // а первые две страницы — те же, что без заметок
+    const base = await texts(await buildPdf(week, fonts()));
+    expect(one.out.slice(0, 2)).toEqual(base.out);
+  });
 });

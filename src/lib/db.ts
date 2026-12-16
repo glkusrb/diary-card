@@ -7,8 +7,8 @@ import {
 import { SKILL_IDS, scoreAllowsSkills } from './skills';
 
 export type Score = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7;
-export type DayEntry = { date: DateKey; score: Score; skills: string[]; createdAt: string; updatedAt: string };
-export type Draft = { date: DateKey; score?: number; answers: Record<string, boolean>; step: number };
+export type DayEntry = { date: DateKey; score: Score; skills: string[]; note?: string; createdAt: string; updatedAt: string };
+export type Draft = { date: DateKey; score?: number; answers: Record<string, boolean>; step: number; note?: string };
 export type FillMark = { date: DateKey };
 export type Settings = { name: string; learnedSkills: string[]; dayRolloverHour: number };
 
@@ -29,6 +29,8 @@ export type ExportWeek = {
   days: { score: number | null; skills: string[]; diaryFilled: boolean }[];
 };
 
+export type WeekNote = { date: DateKey; note: string };
+
 export type WeekData = {
   start: DateKey;
   columns: DateKey[];                 // Пн … Вс
@@ -38,6 +40,14 @@ export type WeekData = {
 
 const DB_VERSION = 1;
 const BACKUP_REMINDER_DAYS = 30;
+export const NOTE_MAX = 2000;
+
+/** Заметка без лишних пробелов; пустая — нет заметки. */
+export const cleanNote = (n: unknown): string | undefined => {
+  if (typeof n !== 'string') return undefined;
+  const t = n.trim().slice(0, NOTE_MAX);
+  return t || undefined;
+};
 
 export const DEFAULT_SETTINGS: Settings = { name: '', learnedSkills: [], dayRolloverHour: DEFAULT_ROLLOVER_HOUR };
 
@@ -85,8 +95,9 @@ export class DiaryStore {
   /**
    * Сохраняет день. Первое сохранение любого дня ставит ✓ «Дневник заполнен сегодня»
    * на день, когда реально заполняли (с учётом смены дня в 04:00). Исправление — не ставит.
+   * note: строка — заменить заметку (пустая удаляет), не указана — оставить прежнюю.
    */
-  async saveDay(date: DateKey, score: number, skills: string[], now = new Date()): Promise<DayEntry> {
+  async saveDay(date: DateKey, score: number, skills: string[], now = new Date(), note?: string): Promise<DayEntry> {
     if (!Number.isInteger(score) || score < 0 || score > 7) throw new Error('Оценка должна быть от 0 до 7');
     const today = await this.today(now);
     if (date > today) throw new Error('Будущие дни заполнить нельзя');
@@ -95,8 +106,9 @@ export class DiaryStore {
     const stamp = now.toISOString(); // это момент времени, а не дата дня — UTC здесь уместен
     const tx = this.db.transaction(['days', 'fillMarks', 'drafts'], 'readwrite');
     const existing: DayEntry | undefined = await tx.objectStore('days').get(date);
+    const text = note === undefined ? existing?.note : cleanNote(note);
     const entry: DayEntry = {
-      date, score: score as Score, skills: clean,
+      date, score: score as Score, skills: clean, ...(text ? { note: text } : {}),
       createdAt: existing?.createdAt ?? stamp, updatedAt: stamp,
     };
     await tx.objectStore('days').put(entry);
@@ -131,6 +143,16 @@ export class DiaryStore {
     await this.db.delete('drafts', date);
   }
 
+  /** Все начатые, но не сохранённые дни, от новых к старым. */
+  async listDrafts(): Promise<Draft[]> {
+    return ((await this.db.getAll('drafts')) as Draft[]).sort((a, b) => b.date.localeCompare(a.date));
+  }
+
+  /** Все сохранённые дни (для статистики). */
+  async allDays(): Promise<DayEntry[]> {
+    return this.db.getAll('days');
+  }
+
   // ---------- Недели ----------
   async getWeek(anyDate: DateKey): Promise<WeekData> {
     const columns = weekColumns(anyDate);
@@ -162,6 +184,16 @@ export class DiaryStore {
     const w = await this.getWeek(anyDate);
     const name = (await this.getSettings())?.name ?? '';
     return toExportWeek(w, name);
+  }
+
+  /** Заметки недели в порядке Пт → Чт (для страницы «Заметки» в выгрузке). */
+  async weekNotes(anyDate: DateKey): Promise<WeekNote[]> {
+    const out: WeekNote[] = [];
+    for (const date of weekDays(anyDate)) {
+      const note = (await this.getDay(date))?.note;
+      if (note) out.push({ date, note });
+    }
+    return out;
   }
 
   // ---------- Резервная копия ----------
@@ -248,7 +280,9 @@ export function parseBackup(raw: unknown): Backup {
   for (const m of b.fillMarks!) if (!DATE_RE.test(m?.date)) fail('неверная отметка заполнения');
   return {
     app: 'diary-card', version: 1, exportedAt: String(b.exportedAt ?? ''),
-    settings: b.settings ?? null, days: b.days!, fillMarks: b.fillMarks!,
+    settings: b.settings ?? null,
+    days: b.days!.map(d => { const { note, ...rest } = d; const n = cleanNote(note); return n ? { ...rest, note: n } : rest; }),
+    fillMarks: b.fillMarks!,
     drafts: Array.isArray(b.drafts) ? b.drafts.filter(d => DATE_RE.test(d?.date)) : [],
   };
 }

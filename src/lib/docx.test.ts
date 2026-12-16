@@ -16,4 +16,21 @@ describe('Word по эталону', () => {
     const want = await docXml(ref('example-filled.docx'));
     expect(got).toBe(want);
   });
+
+  it('заметки: бланк тот же, страница «Заметки» добавлена в конец, спецсимволы экранированы', async () => {
+    const { appendNotes } = await import('./docxNotes');
+    const filled = ref('example-filled.docx');
+    const out = await appendNotes(new Uint8Array(filled).buffer, [
+      { date: '2026-12-11', note: 'A < B & «C»\nновая строка' },
+    ]);
+    const got = await docXml(out);
+    const want = await docXml(filled);
+    const cut = want.lastIndexOf('<w:sectPr');
+    expect(got.startsWith(want.slice(0, cut))).toBe(true);
+    expect(got.endsWith(want.slice(cut))).toBe(true);
+    const doc = new DOMParser().parseFromString(got, 'text/xml');
+    const text = Array.from(doc.getElementsByTagName('w:t')).map(t => t.textContent).join('|');
+    expect(text.endsWith('Заметки|пт, 11 декабря|A < B & «C»|новая строка')).toBe(true);
+    expect(got).toContain('<w:br w:type="page"/>');
+  });
 });

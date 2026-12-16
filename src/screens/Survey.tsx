@@ -1,6 +1,6 @@
 // Опрос дня: один вопрос на экран, переход сразу после ответа, черновик после каждого ответа.
 import { useEffect, useRef, useState } from 'react';
-import type { DayEntry, DiaryStore } from '../lib/db';
+import { NOTE_MAX, type DayEntry, type DiaryStore } from '../lib/db';
 import { humanDate } from '../lib/dates';
 import { SCORE_TEXT, scoreAllowsSkills, sectionOf, skillById } from '../lib/skills';
 import {
@@ -70,6 +70,12 @@ export function Survey({ store, date, today, learned, onExit, registerBack }: Pr
     if (needsRemovalConfirm(draft, score)) setPendingScore(score);
     else update(chooseScore(draft, score, learned));
   };
+  // Заметку пишем в черновик при каждом изменении, без перехода экрана: можно уйти в любой момент
+  const setNote = (note: string) => {
+    const d = { ...draft, note };
+    setDraft(d);
+    store.saveDraft(d).catch(() => {});
+  };
   const cancelEdit = async () => {
     await store.deleteDraft(date);
     onExit();
@@ -77,7 +83,7 @@ export function Survey({ store, date, today, learned, onExit, registerBack }: Pr
   const save = async () => {
     setSaving(true);
     try {
-      await store.saveDay(date, draft.score!, selectedSkills(draft));
+      await store.saveDay(date, draft.score!, selectedSkills(draft), new Date(), draft.note ?? '');
       onExit();
     } catch (err) {
       alert((err as Error).message);
@@ -186,6 +192,12 @@ export function Survey({ store, date, today, learned, onExit, registerBack }: Pr
             {!allows && (
               <p className="muted small">При оценке 0–3 клетки навыков остаются пустыми.</p>
             )}
+
+            <label className="card field">
+              <h2>Заметка <span className="muted small" style={{ fontWeight: 400 }}>— по желанию</span></h2>
+              <textarea rows={3} maxLength={NOTE_MAX} value={draft.note ?? ''} onChange={e => setNote(e.target.value)}
+                placeholder="Что помогло, что было трудно" aria-label="Заметка к дню" />
+            </label>
 
             <button className="btn primary big" disabled={saving} onClick={save}>Сохранить день</button>
             {entry && <button className="btn" onClick={cancelEdit}>Отменить правку</button>}
