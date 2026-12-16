@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import { DEFAULT_SETTINGS, DiaryStore, type Settings } from './lib/db';
 import { logicalToday } from './lib/dates';
+import { InstallIos } from './screens/InstallIos';
 import { Setup } from './screens/Setup';
+import { mustInstallFirst } from './lib/install';
+import { InstallCard } from './ui/InstallCard';
 import { Survey } from './screens/Survey';
 import { Today } from './screens/Today';
 
@@ -36,6 +39,7 @@ export function App() {
 
   useEffect(() => { window.scrollTo(0, 0); }, [screen, settings === null]);
 
+  if (mustInstallFirst()) return <main className="app"><InstallIos /></main>;
   if (!store || settings === undefined) return null;
 
   if (settings === null) {
@@ -54,7 +58,10 @@ export function App() {
         <Survey key={screen.date} store={store} date={screen.date} today={today}
           learned={settings.learnedSkills} onExit={() => setScreen({ name: 'today' })} />
       ) : (
-        <Today store={store} today={today} onOpen={open} />
+        <>
+          <InstallCard />
+          <Today store={store} today={today} onOpen={open} />
+        </>
       )}
     </main>
   );
