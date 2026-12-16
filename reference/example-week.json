@@ -1,0 +1,13 @@
+{
+  "name": "Пример",
+  "startDay": 4,
+  "days": [
+    {"score": 4, "skills": ["stop", "tipp"], "diaryFilled": true},
+    {"score": 5, "skills": ["observe"], "diaryFilled": false},
+    {"score": 7, "skills": ["observe", "describe", "please"], "diaryFilled": true},
+    {"score": 2, "skills": [], "diaryFilled": true},
+    {"score": 5, "skills": ["wise_mind", "check_facts"], "diaryFilled": true},
+    {"score": 0, "skills": [], "diaryFilled": true},
+    {"score": 6, "skills": ["radical_acceptance", "give", "fast"], "diaryFilled": true}
+  ]
+}

@@ -1,0 +1,9 @@
+node_modules
+dist
+.DS_Store
+# Записи пользователя и резервные копии никогда не попадают в репозиторий
+*.backup.json
+diary-backup*.json
+
+# В инструкции имена ведущих группы — в публичный репозиторий не кладём
+reference/instruction.jpg
